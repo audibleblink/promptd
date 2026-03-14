@@ -1,9 +1,9 @@
 {
 	"$schema": "https://opencode.ai/config.json",
 	"mcp": {
-		"blink-mcp": {
+		"qq": {
 			"type": "local",
-			"command": ["uv", "run", "--project", "/Users/blink/Code/blink-mcp", "python", "server.py"],
+			"command": ["uv", "run", "--project", "/Users/blink/Code/promptd", "python", "server.py"],
 			"enabled": true
 		}
 	}
