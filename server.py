@@ -1,4 +1,4 @@
-"""blink-mcp: MCP prompt server for syncing slash commands across coding agents."""
+"""promptd: MCP prompt server for syncing slash commands across coding agents."""
 
 import argparse
 import asyncio
@@ -15,14 +15,14 @@ from watcher import PromptWatcher
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_PROMPTS_DIR = Path.home() / ".config" / "blink-mcp" / "prompts"
+DEFAULT_PROMPTS_DIR = Path.home() / ".config" / "promptd" / "prompts"
 
 
 def create_server(prompts_dir: Path | None = None) -> FastMCP:
     """Create and configure the MCP server with prompts from disk."""
     if prompts_dir is None:
         prompts_dir = Path(
-            os.environ.get("BLINK_MCP_PROMPTS_DIR", str(DEFAULT_PROMPTS_DIR))
+            os.environ.get("PROMPTD_PROMPTS_DIR", str(DEFAULT_PROMPTS_DIR))
         )
     prompts_dir = Path(prompts_dir)
 
@@ -57,7 +57,7 @@ def create_server(prompts_dir: Path | None = None) -> FastMCP:
             except asyncio.CancelledError:
                 pass
 
-    mcp = FastMCP("blink-mcp", lifespan=app_lifespan)
+    mcp = FastMCP("promptd", lifespan=app_lifespan)
 
     prompts = load_all_prompts(prompts_dir)
     for prompt_data in prompts:
@@ -99,12 +99,12 @@ def _register_prompt(mcp: FastMCP, prompt_data: dict) -> None:
 
 def main():
     """Entry point: parse args and run the server."""
-    parser = argparse.ArgumentParser(description="blink-mcp prompt server")
+    parser = argparse.ArgumentParser(description="promptd prompt server")
     parser.add_argument(
         "--prompts-dir",
         type=Path,
         default=None,
-        help="Path to prompts directory (default: ~/.config/blink-mcp/prompts/)",
+        help="Path to prompts directory (default: ~/.config/promptd/prompts/)",
     )
     args = parser.parse_args()
 
