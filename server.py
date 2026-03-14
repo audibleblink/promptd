@@ -112,5 +112,9 @@ def main():
     server.run(transport="stdio")
 
 
+# Module-level server instance for `mcp dev server.py` and direct imports
+mcp = create_server()
+
+
 if __name__ == "__main__":
     main()
