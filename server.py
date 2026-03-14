@@ -34,13 +34,15 @@ def create_server(prompts_dir: Path | None = None) -> FastMCP:
             """Reload all prompts and notify clients."""
             logger.info("Reloading prompts from %s", prompts_dir)
             new_prompts = load_all_prompts(prompts_dir)
+            # PromptManager has no public clear/remove API; clear private dict directly.
+            # If FastMCP adds a public API, migrate to it.
             server._prompt_manager._prompts.clear()
             for prompt_data in new_prompts:
                 _register_prompt(server, prompt_data)
             try:
                 ctx = server.get_context()
                 await ctx.session.send_prompt_list_changed()
-            except Exception:
+            except LookupError:
                 logger.debug("No active session to notify")
 
         watcher = PromptWatcher(prompts_dir, on_change=on_change)
