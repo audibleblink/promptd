@@ -1,7 +1,5 @@
 """Tests for prompt_loader module."""
 
-import tempfile
-import os
 import pytest
 from prompt_loader import load_prompt, load_all_prompts
 
@@ -51,11 +49,20 @@ class TestLoadPrompt:
         assert "subtask" not in result
 
     def test_skips_file_without_frontmatter(self, tmp_path):
-        """Files without valid frontmatter return None."""
+        """Files with unparseable YAML frontmatter return None."""
         prompt_file = tmp_path / "bad.md"
-        prompt_file.write_text("Just some markdown without frontmatter\n")
+        prompt_file.write_text("---\ninvalid: yaml: :\n---\nBody\n")
         result = load_prompt(prompt_file)
         assert result is None
+
+    def test_normalizes_missing_trailing_newline(self, tmp_path):
+        """Body without a trailing newline gets one appended."""
+        prompt_file = tmp_path / "nonewline.md"
+        prompt_file.write_text(
+            "---\ndescription: No trailing newline\n---\n\nBody without newline"
+        )
+        result = load_prompt(prompt_file)
+        assert result["body"] == "Body without newline\n"
 
     def test_skips_file_without_description(self, tmp_path):
         """Files with frontmatter but no description return None."""
