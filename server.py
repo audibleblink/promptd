@@ -6,7 +6,6 @@ import os
 from pathlib import Path
 
 from mcp.server.fastmcp import FastMCP
-from mcp.types import GetPromptResult
 
 from prompt_loader import load_all_prompts
 
