@@ -1,10 +1,10 @@
-"""One-time migration script: copy opencode commands to blink-mcp prompts.
+"""One-time migration script: copy opencode commands to promptd prompts.
 
 Strips agent-specific frontmatter fields (agent, subtask) and keeps only
 the description field and body content.
 
 Usage:
-    python migrate.py [--source ~/.config/opencode/command] [--dest ~/.config/blink-mcp/prompts]
+    python migrate.py [--source ~/.config/opencode/command] [--dest ~/.config/promptd/prompts]
 """
 
 import argparse
@@ -18,7 +18,7 @@ logger = logging.getLogger(__name__)
 STRIP_FIELDS = {"agent", "subtask"}
 
 DEFAULT_SOURCE = Path.home() / ".config" / "opencode" / "command"
-DEFAULT_DEST = Path.home() / ".config" / "blink-mcp" / "prompts"
+DEFAULT_DEST = Path.home() / ".config" / "promptd" / "prompts"
 
 
 def migrate_opencode_commands(source: Path, dest: Path) -> None:
@@ -45,7 +45,7 @@ def migrate_opencode_commands(source: Path, dest: Path) -> None:
 def main():
     logging.basicConfig(level=logging.INFO)
     parser = argparse.ArgumentParser(
-        description="Migrate opencode commands to blink-mcp prompts"
+        description="Migrate opencode commands to promptd prompts"
     )
     parser.add_argument(
         "--source", type=Path, default=DEFAULT_SOURCE, help="Source command directory"
