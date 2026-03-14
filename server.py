@@ -1,13 +1,17 @@
 """blink-mcp: MCP prompt server for syncing slash commands across coding agents."""
 
 import argparse
+import asyncio
 import logging
 import os
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 from mcp.server.fastmcp import FastMCP
 
 from prompt_loader import load_all_prompts
+from watcher import PromptWatcher
 
 logger = logging.getLogger(__name__)
 
@@ -22,7 +26,36 @@ def create_server(prompts_dir: Path | None = None) -> FastMCP:
         )
     prompts_dir = Path(prompts_dir)
 
-    mcp = FastMCP("blink-mcp")
+    @asynccontextmanager
+    async def app_lifespan(server: FastMCP) -> AsyncIterator[None]:
+        """Start the filesystem watcher on server startup."""
+
+        async def on_change() -> None:
+            """Reload all prompts and notify clients."""
+            logger.info("Reloading prompts from %s", prompts_dir)
+            new_prompts = load_all_prompts(prompts_dir)
+            server._prompt_manager._prompts.clear()
+            for prompt_data in new_prompts:
+                _register_prompt(server, prompt_data)
+            try:
+                ctx = server.get_context()
+                await ctx.session.send_prompt_list_changed()
+            except Exception:
+                logger.debug("No active session to notify")
+
+        watcher = PromptWatcher(prompts_dir, on_change=on_change)
+        task = asyncio.create_task(watcher.start())
+        try:
+            yield None
+        finally:
+            watcher.stop()
+            task.cancel()
+            try:
+                await task
+            except asyncio.CancelledError:
+                pass
+
+    mcp = FastMCP("blink-mcp", lifespan=app_lifespan)
 
     prompts = load_all_prompts(prompts_dir)
     for prompt_data in prompts:
@@ -32,7 +65,7 @@ def create_server(prompts_dir: Path | None = None) -> FastMCP:
 
 
 def _make_prompt_with_args(body: str):
-    """Return a prompt function that substitutes $ARGUMENTS."""
+    """Create a prompt function that accepts an arguments parameter."""
 
     def prompt_fn(arguments: str) -> str:
         return body.replace("$ARGUMENTS", arguments)
@@ -41,7 +74,7 @@ def _make_prompt_with_args(body: str):
 
 
 def _make_prompt_no_args(body: str):
-    """Return a prompt function that returns body as-is."""
+    """Create a prompt function with no parameters."""
 
     def prompt_fn() -> str:
         return body
@@ -57,11 +90,9 @@ def _register_prompt(mcp: FastMCP, prompt_data: dict) -> None:
     has_arguments = prompt_data["has_arguments"]
 
     if has_arguments:
-        fn = _make_prompt_with_args(body)
+        mcp.prompt(name=name, description=description)(_make_prompt_with_args(body))
     else:
-        fn = _make_prompt_no_args(body)
-
-    mcp.prompt(name=name, description=description)(fn)
+        mcp.prompt(name=name, description=description)(_make_prompt_no_args(body))
 
 
 def main():
