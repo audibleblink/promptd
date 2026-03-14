@@ -1,5 +1,5 @@
 [project]
-name = "blink-mcp"
+name = "promptd"
 version = "0.1.0"
 description = "MCP prompt server for syncing slash commands across coding agents"
 requires-python = ">=3.11"
@@ -17,7 +17,7 @@ dev = [
 ]
 
 [project.scripts]
-blink-mcp = "server:main"
+promptd = "server:main"
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
