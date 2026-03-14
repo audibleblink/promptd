@@ -1,0 +1,20 @@
+[project]
+name = "blink-mcp"
+version = "0.1.0"
+description = "MCP prompt server for syncing slash commands across coding agents"
+requires-python = ">=3.11"
+dependencies = [
+    "mcp[cli]>=1.0.0",
+    "watchfiles>=1.0.0",
+    "python-frontmatter>=1.1.0",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.0.0",
+    "anyio[trio]>=4.0.0",
+    "pytest-anyio>=0.0.0",
+]
+
+[project.scripts]
+blink-mcp = "server:main"
