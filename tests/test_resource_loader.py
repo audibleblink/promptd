@@ -41,10 +41,9 @@ class TestLoadResource:
         result = load_resource(f)
         assert result["mime_type"] == "text/plain"
 
-    def test_returns_none_on_unreadable_file(self, tmp_path):
-        """Unreadable file returns None."""
+    def test_returns_none_for_missing_file(self, tmp_path):
+        """Missing file raises OSError which is caught, returning None."""
         f = tmp_path / "ghost.md"
-        # File doesn't exist
         result = load_resource(f)
         assert result is None
 

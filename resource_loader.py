@@ -6,7 +6,7 @@ from pathlib import Path
 
 logger = logging.getLogger(__name__)
 
-# Ensure these extensions map to text/plain (system mimetypes may differ)
+# Register MIME types that Python's mimetypes module may not know on all platforms.
 mimetypes.add_type("text/plain", ".sh")
 mimetypes.add_type("text/plain", ".md")
 mimetypes.add_type("text/yaml", ".yaml")
@@ -19,25 +19,28 @@ def load_resource(filepath: Path) -> dict | None:
     Returns a dict with keys: name, uri, mime_type, is_script, filepath.
     Returns None if the file cannot be read.
     """
-    filepath = Path(filepath)
-    if not filepath.exists():
-        logger.warning("Skipping missing resource file: %s", filepath)
+    try:
+        filepath = Path(filepath)
+        filepath.stat()  # raises OSError if file is missing or unreadable
+        name = filepath.name
+        uri = f"resource://promptd/{name}"
+        mime_type, _ = mimetypes.guess_type(filepath.name)
+        if mime_type is None:
+            mime_type = "text/plain"
+        is_script = (
+            filepath.suffix == ".sh"
+        )  # only .sh files are treated as executable scripts
+
+        return {
+            "name": name,
+            "uri": uri,
+            "mime_type": mime_type,
+            "is_script": is_script,
+            "filepath": filepath,
+        }
+    except OSError:
+        logger.warning("Skipping unreadable resource file: %s", filepath)
         return None
-
-    name = filepath.name
-    uri = f"resource://promptd/{name}"
-    mime_type, _ = mimetypes.guess_type(filepath.name)
-    if mime_type is None:
-        mime_type = "text/plain"
-    is_script = filepath.suffix == ".sh"
-
-    return {
-        "name": name,
-        "uri": uri,
-        "mime_type": mime_type,
-        "is_script": is_script,
-        "filepath": filepath,
-    }
 
 
 def load_all_resources(directory: Path) -> list[dict]:
@@ -54,7 +57,7 @@ def load_all_resources(directory: Path) -> list[dict]:
 
     resources = []
     for filepath in sorted(directory.iterdir()):
-        if filepath.is_file():
+        if filepath.is_file() and not filepath.name.startswith("."):
             resource = load_resource(filepath)
             if resource is not None:
                 resources.append(resource)
