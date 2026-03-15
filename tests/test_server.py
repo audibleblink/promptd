@@ -67,3 +67,53 @@ async def test_get_nonexistent_prompt(server):
     """Getting a prompt that doesn't exist raises an error."""
     with pytest.raises(Exception):
         await server.get_prompt("nonexistent")
+
+
+@pytest.fixture
+def resources_dir(tmp_path):
+    """Create a temp directory with test resource files."""
+    resources = tmp_path / "resources"
+    resources.mkdir()
+    (resources / "notes.md").write_text("# Architecture Notes\n")
+    script = resources / "info.sh"
+    script.write_text("#!/bin/sh\necho 'hello from script'\n")
+    script.chmod(0o755)
+    return resources
+
+
+@pytest.fixture
+def server_with_resources(prompts_dir, resources_dir):
+    """Server with both prompts and resources dirs."""
+    from server import create_server
+
+    return create_server(prompts_dir=prompts_dir, resources_dir=resources_dir)
+
+
+@pytest.mark.anyio
+async def test_list_resources(server_with_resources):
+    """Server lists all loaded resources."""
+    resources = await server_with_resources.list_resources()
+    uris = {str(r.uri) for r in resources}
+    assert "resource://promptd/notes.md" in uris
+    assert "resource://promptd/info.sh" in uris
+
+
+@pytest.mark.anyio
+async def test_read_static_resource(server_with_resources):
+    """Reading a static resource returns file content."""
+    result = await server_with_resources.read_resource("resource://promptd/notes.md")
+    assert "Architecture Notes" in str(result)
+
+
+@pytest.mark.anyio
+async def test_read_script_resource(server_with_resources):
+    """Reading a script resource returns its stdout."""
+    result = await server_with_resources.read_resource("resource://promptd/info.sh")
+    assert "hello from script" in str(result)
+
+
+@pytest.mark.anyio
+async def test_read_nonexistent_resource(server_with_resources):
+    """Reading a resource that doesn't exist raises an error."""
+    with pytest.raises(Exception):
+        await server_with_resources.read_resource("resource://promptd/nonexistent.md")
