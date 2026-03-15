@@ -13,7 +13,7 @@ from mcp.server.fastmcp import FastMCP
 
 from prompt_loader import load_all_prompts
 from resource_loader import load_all_resources
-from watcher import PromptWatcher
+from watcher import FileWatcher
 
 logger = logging.getLogger(__name__)
 
@@ -69,8 +69,8 @@ def create_server(
             except LookupError:
                 logger.debug("No active session to notify")
 
-        prompt_watcher = PromptWatcher(prompts_dir, on_change=on_prompt_change)
-        resource_watcher = PromptWatcher(resources_dir, on_change=on_resource_change)
+        prompt_watcher = FileWatcher(prompts_dir, on_change=on_prompt_change)
+        resource_watcher = FileWatcher(resources_dir, on_change=on_resource_change)
         prompt_task = asyncio.create_task(prompt_watcher.start())
         resource_task = asyncio.create_task(resource_watcher.start())
         try:
@@ -130,6 +130,41 @@ def _register_prompt(mcp: FastMCP, prompt_data: dict) -> None:
         mcp.prompt(name=name, description=description)(_make_prompt_no_args(body))
 
 
+def _make_script_handler(
+    mcp: FastMCP, uri: str, name: str, mime_type: str, filepath: Path
+):
+    """Register a script resource handler."""
+
+    @mcp.resource(uri, name=name, mime_type=mime_type)
+    def script_handler() -> str:
+        try:
+            result = subprocess.run(
+                ["sh", str(filepath)],
+                capture_output=True,
+                text=True,
+                timeout=5,
+            )
+            if result.returncode != 0:
+                logger.warning(
+                    "Script %s exited with code %d", filepath, result.returncode
+                )
+                return result.stderr or f"Script exited with code {result.returncode}"
+            return result.stdout
+        except subprocess.TimeoutExpired:
+            logger.warning("Script %s timed out", filepath)
+            return "Script timed out after 5 seconds"
+
+
+def _make_static_handler(
+    mcp: FastMCP, uri: str, name: str, mime_type: str, filepath: Path
+):
+    """Register a static file resource handler."""
+
+    @mcp.resource(uri, name=name, mime_type=mime_type)
+    def static_handler() -> str:
+        return filepath.read_text()
+
+
 def _register_resource(mcp: FastMCP, resource_data: dict) -> None:
     """Register a single resource with the FastMCP server."""
     uri = resource_data["uri"]
@@ -139,39 +174,9 @@ def _register_resource(mcp: FastMCP, resource_data: dict) -> None:
     filepath = resource_data["filepath"]
 
     if is_script:
-
-        def _make_script_handler(fp: Path):
-            @mcp.resource(uri, name=name, mime_type=mime_type)
-            def script_handler() -> str:
-                try:
-                    result = subprocess.run(
-                        ["sh", str(fp)],
-                        capture_output=True,
-                        text=True,
-                        timeout=5,
-                    )
-                    if result.returncode != 0:
-                        logger.warning(
-                            "Script %s exited with code %d", fp, result.returncode
-                        )
-                        return (
-                            result.stderr
-                            or f"Script exited with code {result.returncode}"
-                        )
-                    return result.stdout
-                except subprocess.TimeoutExpired:
-                    logger.warning("Script %s timed out", fp)
-                    return "Script timed out after 5 seconds"
-
-        _make_script_handler(filepath)
+        _make_script_handler(mcp, uri, name, mime_type, filepath)
     else:
-
-        def _make_static_handler(fp: Path):
-            @mcp.resource(uri, name=name, mime_type=mime_type)
-            def static_handler() -> str:
-                return fp.read_text()
-
-        _make_static_handler(filepath)
+        _make_static_handler(mcp, uri, name, mime_type, filepath)
 
 
 def main():

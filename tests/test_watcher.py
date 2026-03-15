@@ -5,7 +5,7 @@ import pytest
 from pathlib import Path
 from unittest.mock import AsyncMock
 
-from watcher import PromptWatcher
+from watcher import FileWatcher
 
 
 @pytest.fixture(params=["asyncio"])
@@ -24,7 +24,7 @@ def prompts_dir(tmp_path):
 async def test_watcher_detects_new_file(prompts_dir):
     """Watcher calls the reload callback when a new file is added."""
     callback = AsyncMock()
-    watcher = PromptWatcher(prompts_dir, on_change=callback)
+    watcher = FileWatcher(prompts_dir, on_change=callback)
 
     task = asyncio.create_task(watcher.start())
     try:

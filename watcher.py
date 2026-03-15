@@ -1,4 +1,4 @@
-"""Filesystem watcher for prompt directory changes."""
+"""Filesystem watcher for directory changes."""
 
 import asyncio
 import logging
@@ -11,8 +11,8 @@ from watchfiles import awatch
 logger = logging.getLogger(__name__)
 
 
-class PromptWatcher:
-    """Watches a directory for .md file changes and triggers a callback."""
+class FileWatcher:
+    """Watches a directory for file changes and triggers a callback."""
 
     def __init__(
         self,
@@ -27,14 +27,8 @@ class PromptWatcher:
         """Start watching for file changes."""
         logger.info("Watching for changes in: %s", self.directory)
         async for changes in awatch(self.directory, stop_event=self._stop_event):
-            # Filter to only .md file changes
-            md_changes = [
-                (change_type, path)
-                for change_type, path in changes
-                if path.endswith(".md")
-            ]
-            if md_changes:
-                logger.info("Detected prompt changes: %s", md_changes)
+            if changes:
+                logger.info("Detected changes: %s", changes)
                 await self.on_change()
 
     def stop(self) -> None:
