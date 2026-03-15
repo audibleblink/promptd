@@ -1,7 +1,7 @@
 {
 	"$schema": "https://opencode.ai/config.json",
 	"mcp": {
-		"qq": {
+		"promptd": {
 			"type": "local",
 			"command": ["uvx", "--from", "git+https://github.com/audibleblink/promptd", "promptd"],
 			"enabled": true
