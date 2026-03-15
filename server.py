@@ -35,7 +35,6 @@ def create_server(prompts_dir: Path | None = None) -> FastMCP:
             logger.info("Reloading prompts from %s", prompts_dir)
             new_prompts = load_all_prompts(prompts_dir)
             # PromptManager has no public clear/remove API; clear private dict directly.
-            # If FastMCP adds a public API, migrate to it.
             server._prompt_manager._prompts.clear()
             for prompt_data in new_prompts:
                 _register_prompt(server, prompt_data)

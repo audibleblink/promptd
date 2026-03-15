@@ -64,17 +64,6 @@ The prompts directory defaults to `~/.config/blink-mcp/prompts/`. Can be overrid
 - **Malformed files**: If a `.md` file has no frontmatter, missing `description`, or invalid YAML — log a warning and skip the file.
 - **Missing directory**: If the prompts directory doesn't exist on startup, create it.
 
-## Migration
-
-One-time `migrate.py` script to seed prompts from opencode commands:
-
-1. Read `.md` files from `~/.config/opencode/command/`
-2. Strip opencode-specific frontmatter fields (`agent`, `subtask`) — keep only `description`
-3. Write to `~/.config/blink-mcp/prompts/` with the same filename
-4. Body preserved as-is (raw markdown)
-
-Run once, then discard.
-
 ## Agent Integration
 
 Each agent adds blink-mcp to its MCP config as a stdio server pointing at `server.py`. Examples:

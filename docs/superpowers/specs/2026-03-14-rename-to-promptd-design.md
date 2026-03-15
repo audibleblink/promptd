@@ -37,6 +37,5 @@ Option A: Manual find-and-replace. Edit each file directly with targeted replace
 
 ## Out of Scope
 
-- No migration fallback for old config dir
 - No deprecation notice for old env var
 - No logic changes

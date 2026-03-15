@@ -3,7 +3,7 @@
 	"mcp": {
 		"qq": {
 			"type": "local",
-			"command": ["uv", "run", "--project", "/Users/blink/Code/promptd", "python", "server.py"],
+			"command": ["uvx", "--from", "git+https://github.com/audibleblink/promptd", "promptd"],
 			"enabled": true
 		}
 	}
