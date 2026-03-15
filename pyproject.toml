@@ -16,6 +16,9 @@ dev = [
     "pytest-anyio>=0.0.0",
 ]
 
+[tool.setuptools]
+py-modules = ["server", "resource_loader", "watcher", "prompt_loader"]
+
 [project.scripts]
 promptd = "server:main"
 
